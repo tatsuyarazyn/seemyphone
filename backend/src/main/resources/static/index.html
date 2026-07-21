@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SeeMyPhone — Control Room Dashboard</title>
+    <!-- Tailwind CSS v3 CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        charcoal: '#12161C',
+                        panel: '#1B212B',
+                        'teal-accent': '#3FC6B0',
+                        'amber-accent': '#F2B33D',
+                    },
+                    fontFamily: {
+                        mono: ['IBM Plex Mono', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Leaflet.js Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="style.css"/>
+</head>
+<body class="bg-charcoal text-slate-100 font-sans min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-container" class="fixed inset-0 flex items-center justify-center bg-charcoal z-50 transition-opacity duration-300 px-4">
+        <div class="bg-panel border border-slate-800 p-6 md:p-8 rounded-xl w-full max-w-md shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-12 -left-12 w-24 h-24 bg-teal-accent/10 rounded-full blur-2xl"></div>
+            <div class="absolute -bottom-12 -right-12 w-24 h-24 bg-amber-accent/10 rounded-full blur-2xl"></div>
+            
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-bold tracking-tight text-teal-accent">SeeMyPhone</h1>
+                <p class="text-xs text-slate-400 mt-1">Authorized Security Personnel Only</p>
+            </div>
+            
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label for="password" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Access Key / Password</label>
+                    <input type="password" id="password" required 
+                           class="w-full bg-charcoal border border-slate-700 focus:border-teal-accent focus:outline-none rounded-lg px-4 py-3 text-slate-100 placeholder-slate-500 font-mono transition"
+                           placeholder="••••••••">
+                </div>
+                <div id="login-error" class="text-xs text-red-400 hidden"></div>
+                <button type="submit" 
+                        class="w-full bg-teal-accent text-charcoal font-bold py-3 rounded-lg hover:bg-opacity-90 active:scale-[0.98] transition">
+                    Unlock Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APPLICATION -->
+    <div id="app-container" class="hidden flex-1 flex flex-col w-full h-full lg:overflow-hidden">
+        <!-- Header -->
+        <header class="bg-panel border-b border-slate-800 px-3 py-3 flex items-center justify-between shrink-0">
+            <!-- Left side: Title + Status -->
+            <div class="flex items-center space-x-4">
+                <h1 class="text-xl font-bold tracking-widest text-teal-accent">SEEMYPHONE</h1>
+                <!-- Online Status Indicator -->
+                <div class="flex items-center space-x-1.5 sm:bg-charcoal sm:border border-slate-800 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium mt-1 sm:mt-0">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="status-text" class="text-slate-400">Loading...</span>
+                </div>
+                <!-- Device Switcher -->
+                <select id="device-selector" class="hidden sm:block bg-slate-800 border border-slate-700 text-slate-300 text-xs rounded-md px-2 py-1 focus:outline-none focus:border-teal-accent">
+                    <!-- Populated via JS -->
+                </select>
+            </div>
+            
+            <!-- Right side: Battery + Lock -->
+            <div class="flex items-center space-x-2">
+                <div class="flex items-center space-x-1 bg-charcoal/50 border border-slate-800 px-2 py-1 sm:py-1.5 rounded-md text-[10px] sm:text-xs font-mono">
+                    <span class="text-slate-500 hidden sm:inline">BATTERY:</span>
+                    <span id="battery-display" class="text-amber-accent font-bold">--%</span>
+                </div>
+                <button id="btn-logout" class="text-[10px] sm:text-xs border border-slate-700 hover:border-red-400 hover:text-red-400 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg transition">
+                    Lock
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
+            <!-- Map (Left/Center) -->
+            <div class="w-full h-[300px] lg:h-auto lg:flex-1 relative shrink-0">
+                <div id="map" class="w-full h-full z-0"></div>
+            </div>
+
+            <!-- Controls Panel (Right) -->
+            <section class="w-full lg:w-96 bg-panel border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 lg:overflow-y-auto">
+                <div class="p-4 md:p-6 space-y-6">
+                    <!-- Status Details Card -->
+                    <div class="bg-charcoal border border-slate-800 rounded-xl p-5 space-y-4">
+                        <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">Device Status</h2>
+                        <div class="space-y-3 text-sm font-mono">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Last Ping:</span>
+                                <span id="last-ping" class="text-slate-300 text-right">--</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Coordinates:</span>
+                                <span id="gps-coords" class="text-slate-300 text-right">--, --</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Accuracy:</span>
+                                <span id="gps-accuracy" class="text-slate-300 text-right">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Command Panel -->
+                    <div class="space-y-4">
+                        <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-widest border-b border-slate-800 pb-2">Command Center</h2>
+                        
+                        <!-- Camera Capture Command -->
+                        <div class="bg-charcoal/50 border border-slate-800 rounded-xl p-4 space-y-3">
+                            <div class="flex items-center space-x-2 text-xs font-bold text-slate-400">
+                                <span>📷</span>
+                                <span>ON-DEMAND CAMERA CAPTURE</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                                <select id="camera-facing-select" class="flex-1 bg-charcoal border border-slate-700 focus:border-teal-accent focus:outline-none rounded-lg px-3 py-3 sm:py-2 text-sm text-slate-200">
+                                    <option value="front">Front Camera</option>
+                                    <option value="back">Back Camera</option>
+                                </select>
+                                <button id="btn-capture" class="bg-teal-accent text-charcoal font-bold text-sm px-4 py-3 sm:py-2 rounded-lg hover:bg-opacity-90 active:scale-95 transition">
+                                    Capture
+                                </button>
+                            </div>
+                            <div id="capture-status" class="text-xs text-slate-400 text-center font-mono"></div>
+                        </div>
+
+                        <!-- Audio Alarm Command -->
+                        <div id="alarm-card" class="bg-charcoal/50 border border-slate-800 rounded-xl p-4 space-y-3 transition-colors duration-300">
+                            <div class="flex items-center space-x-2 text-xs font-bold text-slate-400">
+                                <span>🔊</span>
+                                <span>AUDIBLE DEVICE ALARM</span>
+                            </div>
+                            <button id="btn-alarm" class="w-full bg-red-500/10 border border-red-500/50 hover:bg-red-500/20 text-red-400 font-bold py-3 rounded-lg active:scale-95 transition flex items-center justify-center space-x-2">
+                                <span>🔔</span>
+                                <span id="btn-alarm-text">Bunyikan HP</span>
+                            </button>
+                            <p class="text-[10px] text-slate-500 text-center font-mono">Will play loud alarm override on target device</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Captures Horizontal Gallery (Bottom) -->
+        <footer class="bg-panel border-t border-slate-800 p-4 shrink-0 flex flex-col min-h-0">
+            <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3 flex items-center space-x-2">
+                <span>🖼️</span>
+                <span>Captured Photos</span>
+            </h2>
+            <div id="gallery-container" class="flex-1 flex overflow-x-auto space-x-4 pb-2 custom-scrollbar min-h-[140px] items-center">
+                <!-- Empty State -->
+                <div id="gallery-empty-state" class="w-full text-center py-6 text-sm text-slate-500">
+                    Belum ada capture. Klik tombol di atas buat ambil foto sekarang.
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 3. LIGHTBOX MODAL OVERLAY -->
+    <div id="lightbox" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <!-- Close & Controls -->
+        <div class="absolute top-4 right-4 flex space-x-2">
+            <button id="lightbox-delete" class="p-2 bg-red-500/20 text-red-400 hover:bg-red-500/40 rounded-full transition-colors" title="Delete Photo">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+            <button id="lightbox-close" class="p-2 bg-black/50 text-white hover:bg-black/80 rounded-full transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div class="max-w-4xl max-h-[85vh] p-2 relative flex flex-col items-center">
+            <img id="lightbox-img" src="" alt="Expanded capture" class="max-w-full max-h-[75vh] object-contain rounded-lg border border-slate-800">
+            <div class="mt-4 text-center">
+                <p id="lightbox-facing" class="text-xs font-mono uppercase tracking-wider text-teal-accent"></p>
+                <p id="lightbox-time" class="text-sm font-mono text-slate-300 mt-1"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet.js Map Library -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js?v=3"></script>
+</body>
+</html>

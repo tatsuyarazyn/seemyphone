@@ -1,0 +1,75 @@
+/* Custom styles for SeeMyPhone Dashboard */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #12161C;
+    color: #E8EAED;
+}
+
+/* Custom Scrollbar for Horizontal Photo Gallery */
+.custom-scrollbar::-webkit-scrollbar {
+    height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #12161C;
+    border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #2D3748;
+    border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #3FC6B0;
+}
+
+/* Pulse animation for active online device status dot */
+@keyframes status-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(63, 198, 176, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(63, 198, 176, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(63, 198, 176, 0);
+    }
+}
+.pulse-online {
+    animation: status-pulse 2s infinite;
+}
+
+/* Pulse animation for alarm active */
+@keyframes alarm-pulse {
+    0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(242, 179, 61, 0.7);
+    }
+    50% {
+        opacity: 0.6;
+        box-shadow: 0 0 0 12px rgba(242, 179, 61, 0);
+    }
+}
+.pulse-alarm {
+    animation: alarm-pulse 1.5s infinite;
+}
+
+/* Dark mode Leaflet Map adjustments */
+.leaflet-container {
+    background: #12161C !important;
+    outline: none;
+}
+.leaflet-bar a {
+    background-color: #1B212B !important;
+    color: #E8EAED !important;
+    border-bottom: 1px solid #2D3748 !important;
+}
+.leaflet-bar a:hover {
+    background-color: #2D3748 !important;
+    color: #3FC6B0 !important;
+}
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+    background: #1B212B !important;
+    color: #E8EAED !important;
+    border: 1px solid #2D3748;
+}
