@@ -69,10 +69,9 @@ class CaptureManager(private val context: Context) {
                     mainExecutor,
                     object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                            uploadPhoto(photoFile, cameraFacing)
                             cameraProvider.unbindAll()
                             lifecycleOwner.stop()
-                            isCapturing = false
+                            uploadPhoto(photoFile, cameraFacing)
                         }
 
                         override fun onError(exception: ImageCaptureException) {
@@ -132,6 +131,8 @@ class CaptureManager(private val context: Context) {
             } catch (e: Exception) {
                 // Upload failed, clean file or retry later
                 if (file.exists()) file.delete()
+            } finally {
+                isCapturing = false
             }
         }
     }
